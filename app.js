@@ -261,12 +261,13 @@ const agora = () => C.pausa || Date.now();
 function avanca(seg) { C.voltas.push(Math.round(seg)); (C.kms = C.kms || []).push(C.d || 0); C.d = 0; C.i++; }
 
 // GPS: soma a distância entre pontos confiáveis. Nenhuma posição é guardada, só os km.
-let olho = null, pt = null, ant = null, ruins = 0, janela = [];
+let olho = null, pt = null, ant = null, ruins = 0, janela = [], vel = [];
 const metros = (a, b) => { const R = Math.PI/180, x = (b.lon-a.lon)*R*Math.cos((a.lat+b.lat)/2*R), y = (b.lat-a.lat)*R; return Math.hypot(x,y)*6371000; };
 function ponto(g) {
   if (!C) return; const n = {lat:g.coords.latitude, lon:g.coords.longitude, t:g.timestamp || Date.now(), e:g.coords.accuracy};
   if (n.e > 30) return; const antesG = C.gps; C.gps = true; C.falhou = false; if (!antesG) desenhaC(true);
-  if (C.pausa) { pt = null; janela = []; return; }
+  if (C.pausa) { pt = null; janela = []; vel = []; return; }
+  const v = g.coords.speed; if (typeof v === 'number' && v >= 0 && v <= 8) { vel.push({t:n.t, v}); vel = vel.filter(x => n.t - x.t < 2000); }
   if (!pt) { pt = ant = n; return; }
   if (metros(ant, n) > 8*(n.t-ant.t)/1000 + 2*n.e) { if (++ruins >= 4) { pt = ant = n; ruins = 0; } return; } // salto do sinal
   ruins = 0; ant = n;
@@ -275,11 +276,14 @@ function ponto(g) {
   if (dt > 20) C.buraco = true; // tela apagou: conta em linha reta e avisa no registro
   C.d = (C.d || 0) + m/1000; pt = n; janela.push({t:n.t, m, dt}); janela = janela.filter(x => n.t - x.t < 30000); gC(); desenhaC();
 }
-function vigia() { if (!GPS || olho !== null) return; pt = null; janela = []; olho = navigator.geolocation.watchPosition(ponto, () => { if (C && !C.gps) { C.falhou = true; desenhaC(true); } }, {enableHighAccuracy:true, maximumAge:0, timeout:20000}); }
+function vigia() { if (!GPS || olho !== null) return; pt = null; janela = []; vel = []; olho = navigator.geolocation.watchPosition(ponto, () => { if (C && !C.gps) { C.falhou = true; desenhaC(true); } }, {enableHighAccuracy:true, maximumAge:0, timeout:20000}); }
 const soltaGPS = () => { if (olho !== null) navigator.geolocation.clearWatch(olho); olho = null; };
 const kmTot = () => (C.kms || []).reduce((a,b) => a+b, 0) + (C.d || 0);
 function ritmoAgora() { const v = janela.filter(x => Date.now()-x.t < 30000), m = v.reduce((a,x) => a+x.m, 0), t = v.reduce((a,x) => a+x.dt, 0); return m > 25 ? P.tempo(t/m*1000) : '–:––'; }
-const gpsTxt = p => !C.gps ? '' : `${p.km ? `Faltam ${p.km-C.d < 1 ? Math.max(0,Math.round((p.km-C.d)*100)*10)+' m' : br(p.km-C.d,2)+' km'}. ` : ''}Agora ${ritmoAgora()} por km. Total ${br(kmTot(),2)} km`;
+// pace dos últimos 2 s: usa a velocidade medida pelo próprio GPS, bem mais estável que a diferença entre duas posições. Arredonda de 5 em 5 s
+function ritmo2s() { const u = vel[vel.length-1]; if (!u || Date.now()-u.t > 4000) return '–:––'; const m = vel.reduce((a,x) => a+x.v, 0)/vel.length; return m < .7 ? '–:––' : P.tempo(Math.round(1000/m/5)*5); }
+const falta = p => p.km-C.d < 1 ? Math.max(0,Math.round((p.km-C.d)*100)*10)+' m' : br(p.km-C.d,2)+' km';
+const gpsTxt = p => !C.gps ? '' : `<span class="agora2"><b class="num">${ritmo2s()}</b>pace agora, por km</span><span><b class="num">${ritmoAgora()}</b>últimos 30 s</span><span><b class="num">${br(kmTot(),2)}</b>km no total</span>${p.km ? `<span class="agora2">Faltam ${falta(p)}</span>` : ''}`;
 
 let ultimo = -1, perg = false;
 function desenhaC(forca) {
@@ -290,10 +294,10 @@ function desenhaC(forca) {
   if (C.i >= C.passos.length) return termina();
   const p = C.passos[C.i], n = C.passos[C.i+1], dec = (agora()-C.t0)/1000, m = p.seg ? Math.max(0, Math.ceil(p.seg-dec)) : Math.floor(dec), d = $('#crono'), r = !p.livre && p.z !== 'cam' && rit(p.z);
   if (p.seg && m <= 3 && m > 0 && m !== ultimo && !C.pausa) bipe(500); ultimo = m;
-  if (!forca && C.i === i0 && d.dataset.i === String(C.i)) { $('#cn').textContent = P.tempo(m); $('#cg').textContent = gpsTxt(p); return; }
-  d.dataset.i = C.i; d.className = p.z === 'cam' || (p.z === 'leve' && C.passos.some(x => !['cam','leve'].includes(x.z))) ? '' : 'corre';
+  if (!forca && C.i === i0 && d.dataset.i === String(C.i)) { $('#cn').textContent = P.tempo(m); $('#cg').innerHTML = gpsTxt(p); return; }
+  d.dataset.i = C.i; d.className = p.z === 'cam' || (p.z === 'leve' && C.passos.some(x => !['cam','leve'].includes(x.z))) ? '' : 'corre'; d.classList.toggle('temgps', !!C.gps);
   const dicaC = GPS ? (C.falhou ? 'Sem sinal ou permissão de GPS. Toque em Próxima etapa ao completar.' : C.gps ? 'Deixe a tela ligada: com ela apagada o GPS para.' : 'Procurando o GPS…') : p.km ? 'Aqui o app não mede distância. Toque em Próxima etapa ao completar.' : 'Deixe a tela ligada para ouvir os avisos.';
-  d.innerHTML = `<div><div class="fila entre" style="flex-wrap:nowrap"><span>${esc(C.titulo)}</span>${p.livre ? '' : `<span>Etapa ${C.i+1} de ${C.passos.length}</span>`}</div><div style="display:grid;align-content:center;gap:8px;text-align:center"><h1>${p.livre ? 'Correndo' : ZONA[p.z][0]}${p.km ? ' ' + medida(p) : ''}</h1><div class="num" id="cn">${P.tempo(m)}</div><p id="cg" style="font-weight:600">${gpsTxt(p)}</p><p>${p.livre ? '' : r ? faixa(r) : ZONA[p.z][1]}</p>${p.livre ? '' : `<p>${n ? 'Depois: ' + ZONA[n.z][0].toLowerCase() + ', ' + medida(n) : 'Última etapa'}</p>`}</div><div class="pilha">${perg
+  d.innerHTML = `<div><div class="fila entre" style="flex-wrap:nowrap"><span>${esc(C.titulo)}</span>${p.livre ? '' : `<span>Etapa ${C.i+1} de ${C.passos.length}</span>`}</div><div style="display:grid;align-content:center;gap:8px;text-align:center"><h1>${p.livre ? 'Correndo' : ZONA[p.z][0]}${p.km ? ' ' + medida(p) : ''}</h1><div><div class="num" id="cn">${P.tempo(m)}</div>${C.gps ? `<span style="font-size:15px">${p.seg ? 'tempo que falta' : 'tempo'}</span>` : ''}</div><div id="cg">${gpsTxt(p)}</div><p>${p.livre ? '' : r ? faixa(r) : ZONA[p.z][1]}</p>${p.livre ? '' : `<p>${n ? 'Depois: ' + ZONA[n.z][0].toLowerCase() + ', ' + medida(n) : 'Última etapa'}</p>`}</div><div class="pilha">${perg
     ? `<h2 style="text-align:center">Encerrar o treino?</h2><button id="c3">Salvar o que já fiz</button><div class="acoes"><button id="c5">Voltar ao treino</button><button id="c4">Descartar</button></div>`
     : `<div class="acoes"><button id="c1">${C.pausa ? 'Continuar' : 'Pausar'}</button>${p.livre ? '' : `<button id="c2">${n ? 'Próxima etapa' : 'Terminar'}</button>`}<button id="c6" ${p.livre ? '' : 'style="grid-column:1/-1"'}>Encerrar</button></div>`}<p style="font-size:14px;text-align:center">${dicaC}</p></div></div>`;
   const em = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
