@@ -224,8 +224,8 @@ const Plano = (() => {
       if (lg && mx > 0 && lg.km > mx*1.1 + .05) { const novo = piso(mx*1.1);
         out.push({id:'salto'+lg.id, tom:'normal', titulo:`Longão desta semana: melhor até ${br(novo)} km`, texto:`Sua maior corrida nos últimos 30 dias foi de ${br(mx)} km e o plano pede ${br(lg.km)} km. Passar de 10% acima da maior corrida recente foi ligado a mais lesões.`, acao:{nome:`Ajustar para ${br(novo)} km`, faz:p => mudar(p,hoje,`Longão ajustado de ${br(lg.km)} para ${br(novo)} km, no limite de 10% acima da sua maior corrida recente.`, n => reescala(acha(n,lg.id).t, novo))}}); }
     }
-    const t = lista.filter(x => (x.tipo === 'teste' || x.tipo === 'corrida') && x.kmRef && x.segRef).pop();
-    if (t && !ini) { const novo = {km:t.kmRef, seg:t.segRef}, a = pl.cfg.ref ? riegel(pl.cfg.ref,5) : 0, b = riegel(novo,5);
+    const t = lista.filter(x => (x.tipo === 'teste' || x.tipo === 'corrida') && x.kmRef && x.segRef && (x.salvo || Infinity) > (pl.cfg.ref?.ts || 0)).pop();
+    if (t && !ini) { const novo = {km:t.kmRef, seg:t.segRef, ts:pl.cfg.ref?.ts || 0}, a = pl.cfg.ref ? riegel(pl.cfg.ref,5) : 0, b = riegel(novo,5);
       if (!a || Math.abs(b-a)/a > .01) out.push({id:'ref'+t.id+Math.round(b), tom:'bom', titulo: !a ? 'Já dá para calcular seus ritmos' : b < a ? 'Você está mais rápido' : 'Seus ritmos estão acima do momento', texto:`Pelo seu resultado de ${br(t.kmRef)} km, a estimativa para 5 km é ${tempo(b)}${a ? ` (antes ${tempo(a)})` : ''}.`, acao:{nome:'Atualizar meus ritmos', faz:p => mudar(p,hoje,`Ritmos recalculados pelo resultado de ${br(t.kmRef)} km em ${tempo(t.segRef)}.`, n => { n.cfg.ref = novo; })}}); }
     return out.filter(a => !pl.ignorados.includes(a.id));
   }
