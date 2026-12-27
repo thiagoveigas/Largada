@@ -137,6 +137,9 @@ const Plano = (() => {
     const L1 = L[0].km, v1 = Math.max(L1*1.5, Math.min(kmSemana*1.05, L1/parte*1.25));
     const nQ = nivel === 'performance' ? 2 : nivel === 'evolucao' && nd >= 5 ? 2 : 1, B = L.length;
 
+    // os treinos fortes ficam sempre nos mesmos dias, também nas semanas com um só, para não colar na semana seguinte
+    const base = diasFortes(dias, longo, nQ), longe = d => Math.min((d-longo+7)%7, (longo-d+7)%7);
+    const fortes = n => n >= base.length ? base : n ? [[...base].sort((a,b) => longe(b)-longe(a))[0]] : [];
     L.forEach((s, i) => {
       const w = i+1, f = w / B, fase = f <= .35 ? 0 : f <= .75 ? 1 : 2;
       const V = v1 * (marat ? 1 + (s.topo / L1 - 1) * .7 : s.topo / L1) * (s.corte ? .75 : 1), ts = [{dia:longo, tipo:'longo', titulo:'Longão', passos:[bl('leve',{km:s.km})]}];
@@ -149,7 +152,7 @@ const Plano = (() => {
         q = nQ === 2 ? par : [par[w%2]];
       }
       q = [].concat(q);
-      const dq = diasFortes(dias, longo, q.length);
+      const dq = fortes(q.length);
       q.forEach((t, k) => ts.push({dia:dq[k], ...(t === 'teste'
         ? {tipo:'teste', titulo:'Teste de 3 km', forte:true, passos:[bl('leve',{km:1.5,q:1}), bl('vo2',{km:3}), bl('leve',{km:1,d:1})]}
         : qualidade(t, verba, L[Math.max(0,i-1)].topo, p5, prova, w >> (nQ === 2 ? 0 : 1)))}));
@@ -160,7 +163,7 @@ const Plano = (() => {
     });
 
     // semanas finais (duas, ou três na maratona) com menos volume e a mesma intensidade
-    const T = L[B-1].topo, vT = v1 * (marat ? 1 + (T/L1 - 1) * .7 : T / L1), dq = diasFortes(dias, longo, 1);
+    const T = L[B-1].topo, vT = v1 * (marat ? 1 + (T/L1 - 1) * .7 : T / L1), dq = fortes(1);
     (marat ? [[.65,.72,.09],[.4,.5,.07]] : [[.6,.6,.08]]).forEach(([pl, pv, pq], k) => {
       const ts = [{dia:longo, tipo:'longo', titulo:'Longão reduzido', passos:[bl('leve',{km:piso(T*pl)})]}, {dia:dq[0], ...(nivel === 'base' ? qualidade('fartlek', vT*.07, T, p5, prova) : marat && !k ? qualidade('prova', vT*pq, T, p5, prova, 1) : qualidade('intervalado', Math.max(1.6, Math.min(5, vT*pq)), T, p5, prova))}];
       const r1 = dias.filter(d => d !== longo && d !== dq[0]), u1 = ts.reduce((a,t)=>a+kmDe(t.passos,p5),0);

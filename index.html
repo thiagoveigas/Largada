@@ -25,6 +25,7 @@ button.pri{background:var(--coral);color:var(--tinta)}button.larga{width:100%}bu
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 input,select,textarea{width:100%;min-height:46px;font-size:16px;border:1.5px solid var(--linha);border-radius:10px;padding:9px 12px;background:var(--bg)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;text-align:left}input::-webkit-date-and-time-value{text-align:left}
 input[type=checkbox]{width:22px;min-height:22px;flex:none;accent-color:var(--pista)}
 label{font-weight:600;display:grid;gap:5px}label small,.dica{font-weight:400;font-size:14px;color:var(--fraco)}
 label.lin{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px}
@@ -43,7 +44,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bot
 .rolo{display:grid;gap:8px}.rolo i{display:block;height:4px;border-radius:2px;background:#ffffff38;position:relative}.rolo u{position:absolute;inset:0 auto 0 0;background:var(--coral);border-radius:2px}.rolo u::after{content:"";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff}
 .quadros{display:grid;gap:6px;padding-top:6px;background:#000}@media(min-width:760px){.quadros{grid-template-columns:1fr 1fr}}
 .quadros button{position:relative;display:block;width:100%;aspect-ratio:2.1;padding:0;border-radius:0;overflow:hidden;text-align:left;background:#140a17!important;color:#fff!important;font-weight:500}
-.quadros button>span{position:absolute;inset:auto 0 0;padding:60px 34% 12px 16px;line-height:1.35;background:radial-gradient(120% 130% at 0 100%,#140a17f2 30%,#140a1799 55%,transparent 78%)}.quadros h2{font-size:32px}
+.quadros .cena{position:absolute;inset:0}.quadros button>span{position:absolute;inset:auto 0 0;padding:60px 34% 12px 16px;line-height:1.35;background:radial-gradient(120% 130% at 0 100%,#140a17f2 30%,#140a1799 55%,transparent 78%)}.quadros h2{font-size:32px}
 .quadros [aria-pressed=true]::after{content:"";position:absolute;inset:0;border:5px solid var(--coral)}
 #folha .faixacena{margin:0 -16px;height:170px}
 @media(prefers-reduced-motion:no-preference){
@@ -63,9 +64,9 @@ dialog[open]{animation:folha .32s cubic-bezier(.2,.8,.2,1)}#crono[open]{animatio
 .selo.ok{background:var(--pista);color:#fff}.selo.agora{background:var(--coral);color:var(--tinta)}
 .aviso{background:var(--suave);border-radius:14px;padding:16px;display:grid;gap:8px}.aviso.alerta{background:#5c1a22}.aviso button:not(.pri){background:none;border:1.5px solid #ffffff59;color:#fff}button.risco{background:#c22f2f;color:#fff}
 .barras{display:flex;gap:4px;align-items:flex-end;height:150px}
-.barras button{flex:1 1 0;padding:0;min-height:0;height:100%;background:none!important;color:var(--ink)!important;border-radius:4px;display:grid;grid-template-rows:minmax(0,1fr) 22px;font-size:13px;font-weight:500}
-.barras i{display:flex;align-items:flex-end;background:#54305f;border-radius:4px 4px 0 0;align-self:end;overflow:hidden;min-height:4px}
-.barras i u{display:block;width:100%;background:var(--azul)}.barras [aria-pressed=true] span{font-weight:700;border-bottom:3px solid var(--coral)}
+.barras button{position:relative;flex:1 1 0;padding:0;min-height:0;height:150px;background:none!important;color:var(--ink)!important;border-radius:4px;font-size:13px;font-weight:500}
+.barras i{position:absolute;left:0;right:0;bottom:22px;background:#54305f;border-radius:4px 4px 0 0;overflow:hidden;min-height:4px}
+.barras i u{position:absolute;left:0;right:0;bottom:0;background:var(--azul)}.barras span{position:absolute;left:0;right:0;bottom:0;height:20px;line-height:17px;text-align:center}.barras [aria-pressed=true] span{font-weight:700;border-bottom:3px solid var(--coral)}
 .barras [aria-pressed=true] i{outline:2px solid var(--coral)}
 .oito{display:flex;gap:3px;font-size:14px;font-weight:600}.oito span{padding:6px 10px;white-space:nowrap;min-width:max-content}.oito :first-child{background:var(--pista);color:#fff;border-radius:8px 0 0 8px}.oito :last-child{background:var(--coral);color:var(--tinta);border-radius:0 8px 8px 0}.oito :only-child{border-radius:8px}
 .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tres .num{font-size:clamp(26px,8vw,40px)}
